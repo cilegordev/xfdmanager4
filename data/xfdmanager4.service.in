@@ -1,0 +1,13 @@
+[Unit]
+Description=xfdmanager4 display manager
+After=systemd-user-sessions.service systemd-logind.service getty@tty7.service plymouth-quit.service
+Conflicts=getty@tty7.service
+
+[Service]
+ExecStart=@daemonpath@
+Restart=on-failure
+RestartSec=3
+StartLimitBurst=3
+
+[Install]
+Alias=display-manager.service

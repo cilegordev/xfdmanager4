@@ -1,0 +1,37 @@
+#!/bin/sh
+# Copy your theme, icons and font to the login screen.
+# Run inside your desktop session without sudo.
+[ "$(id -u)" != 0 ] || { echo "run this without sudo"; exit 1; }
+err=$(mktemp); trap 'rm -f "$err"' EXIT
+out=$(@uipath@ --print-settings 2>"$err") || { cat "$err"; exit 1; }
+family=$(sed -n 's/^font-family://p' "$err")
+
+# Override the font: xfdmanager4-sync-theme "Plus Jakarta Sans 11"
+if [ -n "$1" ]; then
+    out=$(printf '%s\n' "$out" | sed "s/^gtk-font-name=.*/gtk-font-name=$1/")
+    family=$(printf '%s\n' "$1" | sed 's/ [0-9.]*$//')
+fi
+
+# The greeter cannot read your home, so copy personal fonts system-wide.
+fc-list ":family=$family" file 2>/dev/null | sed 's/: *$//' | while IFS= read -r f; do
+    case $f in "$HOME"/*)
+        sudo install -Dm644 "$f" "/usr/local/share/fonts/xfdmanager4/${f##*/}" ;;
+    esac
+done
+[ ! -d /usr/local/share/fonts/xfdmanager4 ] || sudo fc-cache -f /usr/local/share/fonts/xfdmanager4
+
+theme=$(printf '%s\n' "$out" | sed -n 's/^gtk-theme-name=//p')
+[ -d "/usr/share/themes/$theme" ] || [ "${theme#Adwaita}" != "$theme" ] ||
+    echo "WARNING: theme $theme is not in /usr/share/themes"
+# keep a screen-off-seconds value you set yourself
+keep=$(grep '^screen-off-seconds=' "@confdir@/greeter.ini" 2>/dev/null)
+[ -z "$keep" ] || out=$(printf '%s\n%s' "$out" "$keep")
+printf '%s\n' "$out" | sudo tee "@confdir@/greeter.ini"
+sudo chmod 755 "@confdir@"
+sudo chmod 644 "@confdir@/greeter.ini"
+
+# Check which font the greeter user can see.
+echo "--- checking as user xfdmanager4 ---"
+echo "requested font: $family"
+printf 'resolved font:  '
+sudo -u xfdmanager4 env HOME=/var/lib/xfdmanager4 fc-match -f '%{family}  (%{file})\n' "$family"

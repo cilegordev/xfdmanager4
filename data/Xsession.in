@@ -1,0 +1,33 @@
+# Runs as the logged-in user.
+if [ "$1" != --in-bus ]; then
+    exec >"$HOME/.xfdmanager4-session.log" 2>&1
+    [ -r /etc/profile ] && . /etc/profile
+    [ -r "$HOME/.profile" ] && . "$HOME/.profile"
+
+    if [ ! -d "$XDG_RUNTIME_DIR" ]; then
+        echo "WARNING: XDG_RUNTIME_DIR is missing, check pam_systemd"
+        XDG_RUNTIME_DIR=$(mktemp -d "/tmp/xdg-$(id -u)-XXXXXX") && export XDG_RUNTIME_DIR
+    fi
+
+    # Use the systemd session bus if it exists, otherwise start one.
+    if [ -S "$XDG_RUNTIME_DIR/bus" ]; then
+        export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+    else
+        unset DBUS_SESSION_BUS_ADDRESS
+        if command -v dbus-run-session >/dev/null; then
+            exec dbus-run-session -- sh "$0" --in-bus
+        elif command -v dbus-launch >/dev/null; then
+            exec dbus-launch --exit-with-session sh "$0" --in-bus
+        fi
+        echo "ERROR: dbus-run-session and dbus-launch not found, install dbus or dbus-x11"
+        exit 1
+    fi
+fi
+
+echo "bus: $DBUS_SESSION_BUS_ADDRESS"
+# Lock on idle and before suspend. The locker works on X11 only.
+if [ "$XDG_SESSION_TYPE" != wayland ] && command -v xss-lock >/dev/null; then
+    xss-lock -- @uipath@ --lock &
+fi
+echo "session: $XDG_SESSION_DESKTOP ($XFDM_SESSION_EXEC)"
+eval "exec ${XFDM_SESSION_EXEC:-startxfce4}"
