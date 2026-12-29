@@ -420,7 +420,14 @@ static void run_session(pam_handle_t *h, struct passwd *pw, const char *display,
     while (pid > 0 && waitpid(pid, &status, 0) < 0 && errno == EINTR) {
         if (quit) { kill(-pid, SIGTERM); break; }
     }
-    if (pid > 0) { if (quit) waitpid(pid, NULL, 0); kill(-pid, SIGHUP); }
+    if (pid > 0) {
+        if (quit) {                   /* shutting down: allow 3 s, then force it */
+            int i = 0;
+            while (i < 30 && waitpid(pid, NULL, WNOHANG) == 0) { usleep(100000); i++; }
+            if (i == 30) { kill(-pid, SIGKILL); waitpid(pid, NULL, 0); }
+        }
+        kill(-pid, SIGHUP);
+    }
     if (ses->wayland) {               /* take the VT back from the user */
         snprintf(buf, sizeof buf, "/dev/tty%d", vt);
         if (chown(buf, 0, -1)) perror(buf);
@@ -705,8 +712,15 @@ int main(void)
     }
     for (int i = 0; i < MAX_SLOTS; i++)
         if (slots[i].pid) kill(slots[i].pid, SIGTERM);
-    while (wait(NULL) > 0 || errno == EINTR) {}
+    for (int t = 0; t < 80; ) {       /* wait at most 8 s for the workers */
+        pid_t r = waitpid(-1, NULL, WNOHANG);
+        if (r < 0 && errno != EINTR) break;
+        if (r == 0) { usleep(100000); t++; }
+    }
+    for (int i = 0; i < MAX_SLOTS; i++)
+        if (slots[i].pid && waitpid(slots[i].pid, NULL, WNOHANG) == 0) kill(slots[i].pid, SIGKILL);
     unlink(XFDM_SOCKET);
-    activate(1);
+    /* Do not wait for the switch. During shutdown it may never complete. */
+    if (ioctl(console, VT_ACTIVATE, 1)) perror("VT switch");
     return failures >= 3;
 }

@@ -8,6 +8,8 @@ ExecStart=@daemonpath@
 Restart=on-failure
 RestartSec=3
 StartLimitBurst=3
+# Upper limit for stopping, so shutdown never waits for the 45 s default.
+TimeoutStopSec=10
 
 [Install]
 Alias=display-manager.service
