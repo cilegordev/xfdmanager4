@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Xfce Display Manager
+Comment=Set your display manager preferences
+Exec=xfdmanager4-settings
+Icon=security-medium
+Terminal=false
+OnlyShowIn=XFCE;
+Categories=XFCE;GTK;Settings;DesktopSettings;X-XFCE-SettingsDialog;X-XFCE-SystemSettings;

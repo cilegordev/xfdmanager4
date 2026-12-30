@@ -1,6 +1,6 @@
 #!/bin/sh
-# Generate the build system, then run configure with your options.
+# Generate the build system with xfce4-dev-tools, then run configure.
 set -e
 cd "$(dirname "$0")"
-autoreconf -fi
-[ -n "$NOCONFIGURE" ] || ./configure "$@"
+command -v xdt-autogen >/dev/null || { echo "install xfce4-dev-tools first"; exit 1; }
+exec xdt-autogen "$@"

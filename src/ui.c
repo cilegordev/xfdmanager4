@@ -2,6 +2,7 @@
   * The dialog comes from xfce4-screensaver 4.18.3.
   * SPDX-License-Identifier: GPL-2.0-or-later */
 #include <gtk/gtk.h>
+#include <xfconf/xfconf.h>
 #include <gdk/gdkx.h>
 #include <gio/gunixsocketaddress.h>
 #include <gio/gunixinputstream.h>
@@ -83,14 +84,25 @@ static void fail(const char *text)
 
 /* ---- screen blanking ---- */
 
-/* The screen stays on unless greeter.ini sets screen-off-seconds. */
+/* The screen stays on by default. The locker reads the xfconf setting of the
+  * user, the greeter reads greeter.ini because it has no session bus. */
 static void set_blanking(Display *x)
 {
     int seconds = 0, ev, err;
-    GKeyFile *kf = g_key_file_new();
-    if (g_key_file_load_from_file(kf, XFDM_GREETER_CONF, G_KEY_FILE_NONE, NULL))
-        seconds = g_key_file_get_integer(kf, "greeter", "screen-off-seconds", NULL);
-    g_key_file_free(kf);
+    if (lock_mode) {
+        if (xfconf_init(NULL)) {
+            seconds = xfconf_channel_get_int(xfconf_channel_get(XFDM_CHANNEL),
+                                             XFDM_PROP_SCREEN_OFF, 0);
+            xfconf_shutdown();
+        }
+    } else {
+        XfceRc *rc = xfce_rc_simple_open(XFDM_GREETER_CONF, TRUE);
+        if (rc) {
+            xfce_rc_set_group(rc, "greeter");
+            seconds = xfce_rc_read_int_entry(rc, "screen-off-seconds", 0);
+            xfce_rc_close(rc);
+        }
+    }
     seconds = CLAMP(seconds, 0, 32000);
 
     XGetScreenSaver(x, &old_saver[0], &old_saver[1], &old_saver[2], &old_saver[3]);
@@ -456,22 +468,22 @@ static void force_font(const char *name)
 static void load_greeter_theme(void)
 {
     GtkSettings *st = gtk_settings_get_default();
-    GKeyFile *kf = g_key_file_new();
-    if (g_key_file_load_from_file(kf, XFDM_GREETER_CONF, G_KEY_FILE_NONE, NULL)) {
+    XfceRc *rc = xfce_rc_simple_open(XFDM_GREETER_CONF, TRUE);
+    if (rc) {
+        xfce_rc_set_group(rc, "greeter");
         for (guint i = 0; i < G_N_ELEMENTS(STR_KEYS); i++) {
-            char *v = g_key_file_get_string(kf, "greeter", STR_KEYS[i], NULL);
-            if (v && *v) g_object_set(st, STR_KEYS[i], v, NULL);
-            if (v && *v && !strcmp(STR_KEYS[i], "gtk-font-name")) force_font(v);
-            g_free(v);
+            const char *v = xfce_rc_read_entry(rc, STR_KEYS[i], NULL);
+            if (!v || !*v) continue;
+            g_object_set(st, STR_KEYS[i], v, NULL);
+            if (!strcmp(STR_KEYS[i], "gtk-font-name")) force_font(v);
         }
         for (guint i = 0; i < G_N_ELEMENTS(INT_KEYS); i++)
-            if (g_key_file_has_key(kf, "greeter", INT_KEYS[i], NULL))
-                g_object_set(st, INT_KEYS[i],
-                    g_key_file_get_integer(kf, "greeter", INT_KEYS[i], NULL), NULL);
+            if (xfce_rc_has_entry(rc, INT_KEYS[i]))
+                g_object_set(st, INT_KEYS[i], xfce_rc_read_int_entry(rc, INT_KEYS[i], 0), NULL);
+        xfce_rc_close(rc);
     } else {
         g_printerr("xfdmanager4-ui: cannot read %s\n", XFDM_GREETER_CONF);
     }
-    g_key_file_free(kf);
 
     /* use dark Adwaita unless greeter.ini names another theme */
     char *theme = NULL;

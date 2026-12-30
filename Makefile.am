@@ -8,14 +8,24 @@ AM_CPPFLAGS = -DXFDM_UI=\"$(uipath)\" -DXFDM_XSESSION=\"$(xsessiondir)/Xsession\
 
 sbin_PROGRAMS = xfdmanager4
 xfdmanager4_SOURCES = src/daemon.c src/common.h src/session.h
-xfdmanager4_LDADD = $(XAU_LIBS) $(PAM_LIBS)
-xfdmanager4_CFLAGS = $(AM_CFLAGS) $(XAU_CFLAGS)
+xfdmanager4_LDADD = $(LIBXFCE4UTIL_LIBS) $(XAU_LIBS) $(PAM_LIBS)
+xfdmanager4_CFLAGS = $(AM_CFLAGS) $(LIBXFCE4UTIL_CFLAGS) $(XAU_CFLAGS)
 
 libexec_PROGRAMS = xfdmanager4-ui
 xfdmanager4_ui_SOURCES = src/ui.c src/common.h src/session.h src/lockplug.h
 nodist_xfdmanager4_ui_SOURCES = src/resources.c
-xfdmanager4_ui_CFLAGS = $(AM_CFLAGS) $(UI_CFLAGS)
-xfdmanager4_ui_LDADD = $(UI_LIBS) $(PAM_LIBS)
+xfdmanager4_ui_CFLAGS = $(AM_CFLAGS) $(LIBXFCE4UTIL_CFLAGS) \
+	$(XFCONF_CFLAGS) $(UI_CFLAGS) $(GIO_UNIX_CFLAGS) $(X11_CFLAGS) $(XEXT_CFLAGS)
+xfdmanager4_ui_LDADD = $(LIBXFCE4UTIL_LIBS) $(XFCONF_LIBS) \
+	$(UI_LIBS) $(GIO_UNIX_LIBS) $(X11_LIBS) $(XEXT_LIBS) $(PAM_LIBS)
+
+bin_PROGRAMS = xfdmanager4-settings
+xfdmanager4_settings_SOURCES = src/settings.c src/common.h
+xfdmanager4_settings_CFLAGS = $(AM_CFLAGS) $(LIBXFCE4UI_CFLAGS) $(XFCONF_CFLAGS)
+xfdmanager4_settings_LDADD = $(LIBXFCE4UI_LIBS) $(XFCONF_LIBS)
+
+desktopdir = $(datadir)/applications
+desktop_DATA = data/xfdmanager4-settings.desktop
 
 bin_SCRIPTS = data/xfdmanager4-lock data/xfdmanager4-sync-theme
 xsession_DATA = data/Xsession
@@ -28,7 +38,7 @@ CLEANFILES = $(generated) $(pam_DATA) src/resources.c
 BUILT_SOURCES = src/resources.c
 EXTRA_DIST = data/xfdmanager4-lock.in data/Xsession.in data/xfdmanager4.service.in \
 	data/pam.system-auth data/pam.common-auth data/greeter.ini README.md autogen.sh \
-	data/xfdmanager4-sync-theme.in src/dialog.ui src/dialog.css src/resources.xml
+	data/xfdmanager4-sync-theme.in data/xfdmanager4-settings.desktop src/dialog.ui src/dialog.css src/resources.xml
 
 # Depend on Makefile so a new --prefix regenerates the paths.
 $(generated): Makefile

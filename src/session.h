@@ -5,6 +5,7 @@
 #ifndef XFDM_SESSION_H
 #define XFDM_SESSION_H
 #include <dirent.h>
+#include <libxfce4util/libxfce4util.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -39,37 +40,29 @@ static int in_path(const char *prog)
 /* returns 0 if dir/id.desktop is a usable session */
 static int session_read(const char *dir, const char *id, struct session *s)
 {
-    char path[512], line[1024], try_exec[256] = "";
+    char path[512];
     if (!*id || *id == '.' || strchr(id, '/') || strlen(id) >= sizeof s->id) return -1;
     snprintf(path, sizeof path, "%s/%s.desktop", dir, id);
-    FILE *f = fopen(path, "re");
-    if (!f) return -1;
+    XfceRc *rc = xfce_rc_simple_open(path, TRUE);
+    if (!rc) return -1;
     memset(s, 0, sizeof *s);
     strcpy(s->id, id);
-    int entry = 0, hidden = 0;
-    while (fgets(line, sizeof line, f)) {
-        line[strcspn(line, "\r\n")] = 0;
-        if (line[0] == '[') { entry = !strcmp(line, "[Desktop Entry]"); continue; }
-        char *v = strchr(line, '=');
-        if (!entry || !v) continue;
-        *v++ = 0;
-        while (*v == ' ') v++;
-        line[strcspn(line, " ")] = 0;
-        if (!strcmp(line, "Name")) snprintf(s->name, sizeof s->name, "%s", v);
-        else if (!strcmp(line, "Exec")) snprintf(s->exec, sizeof s->exec, "%s", v);
-        else if (!strcmp(line, "TryExec")) snprintf(try_exec, sizeof try_exec, "%s", v);
-        else if (!strcmp(line, "DesktopNames")) snprintf(s->desktops, sizeof s->desktops, "%s", v);
-        else if ((!strcmp(line, "Hidden") || !strcmp(line, "NoDisplay")) && !strcmp(v, "true"))
-            hidden = 1;
-    }
-    fclose(f);
+    xfce_rc_set_group(rc, "Desktop Entry");
+    snprintf(s->name, sizeof s->name, "%s", xfce_rc_read_entry(rc, "Name", ""));
+    snprintf(s->exec, sizeof s->exec, "%s", xfce_rc_read_entry_untranslated(rc, "Exec", ""));
+    snprintf(s->desktops, sizeof s->desktops, "%s",
+             xfce_rc_read_entry_untranslated(rc, "DesktopNames", ""));
+    const char *try_exec = xfce_rc_read_entry_untranslated(rc, "TryExec", "");
+    int usable = !xfce_rc_read_bool_entry(rc, "Hidden", FALSE) &&
+                 !xfce_rc_read_bool_entry(rc, "NoDisplay", FALSE) &&
+                 (!*try_exec || in_path(try_exec));
+    xfce_rc_close(rc);
     /* drop field codes such as %f and %U */
     for (char *p = s->exec; (p = strchr(p, '%')) && p[1]; )
         memmove(p, p + 2, strlen(p + 2) + 1);
     /* turn the DesktopNames list into the colon form of XDG_CURRENT_DESKTOP */
     for (char *p = s->desktops; *p; p++) if (*p == ';') *p = p[1] ? ':' : 0;
-    if (hidden || !*s->name || !*s->exec || (*try_exec && !in_path(try_exec))) return -1;
-    return 0;
+    return usable && *s->name && *s->exec ? 0 : -1;
 }
 
 /* session_read() for one directory, adding the Wayland prefix and label */

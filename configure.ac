@@ -5,8 +5,15 @@ AM_SILENT_RULES([yes])
 AC_PROG_CC
 AC_USE_SYSTEM_EXTENSIONS
 
-PKG_CHECK_MODULES([UI], [gtk+-3.0 gio-unix-2.0 x11 xext])
-PKG_CHECK_MODULES([XAU], [xau])
+dnl Xfce 4.18 is the minimum. Do not use API newer than 4.18.
+XDT_CHECK_PACKAGE([LIBXFCE4UTIL], [libxfce4util-1.0], [4.18.0])
+XDT_CHECK_PACKAGE([LIBXFCE4UI], [libxfce4ui-2], [4.18.0])
+XDT_CHECK_PACKAGE([XFCONF], [libxfconf-0], [4.18.0])
+XDT_CHECK_PACKAGE([UI], [gtk+-3.0], [3.24.0])
+XDT_CHECK_PACKAGE([GIO_UNIX], [gio-unix-2.0], [2.66.0])
+XDT_CHECK_PACKAGE([X11], [x11], [1.6.7])
+XDT_CHECK_PACKAGE([XEXT], [xext], [1.0.0])
+XDT_CHECK_PACKAGE([XAU], [xau], [1.0.0])
 AC_CHECK_HEADER([security/pam_appl.h], [], [AC_MSG_ERROR([PAM headers not found (install pam-devel or libpam0g-dev)])])
 AC_CHECK_LIB([pam], [pam_start], [PAM_LIBS=-lpam], [AC_MSG_ERROR([libpam not found])])
 AC_SUBST([PAM_LIBS])
