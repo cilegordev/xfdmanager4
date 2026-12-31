@@ -65,16 +65,19 @@ static int session_read(const char *dir, const char *id, struct session *s)
     return usable && *s->name && *s->exec ? 0 : -1;
 }
 
-/* session_read() for one directory, adding the Wayland prefix and label */
+/* session_read() for one directory, adding the Wayland prefix and the X11 or Wayland label */
 static int session_load(size_t d, const char *name, struct session *s)
 {
     if (session_read(SESSION_DIRS[d], name, s)) return -1;
+    const char *type = "X11";
     if (d >= FIRST_WAYLAND_DIR) {
+        type = "Wayland";
         s->wayland = 1;
         snprintf(s->id, sizeof s->id, WAYLAND_PREFIX "%.50s", name);
-        if (!strstr(s->name, "Wayland") && strlen(s->name) + 11 < sizeof s->name)
-            strcat(s->name, " (Wayland)");
     }
+    size_t len = strlen(s->name);
+    if (!strstr(s->name, type) && len + strlen(type) + 4 < sizeof s->name)
+        snprintf(s->name + len, sizeof s->name - len, " (%s)", type);
     return 0;
 }
 

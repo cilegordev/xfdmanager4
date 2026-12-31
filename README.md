@@ -124,6 +124,7 @@ cat ~/.xfdmanager4-session.log
 
 - Dialog layout, style and some code come from xfce4-screensaver (GPL-2.0-or-later)
 - Session menu behaviour is modelled on LightDM
+- Session logos in `data/badges` come from lightdm-gtk-greeter 2.0.9 (GPL-3.0-or-later)
 
 ## License
 

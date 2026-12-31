@@ -27,7 +27,7 @@ static GtkWidget *infobar, *caps_label, *face;
 static GtkWidget *user_entry, *pass_entry, *ok_btn, *cancel_btn, *msg_label;
 static char *lock_user;
 static GtkWidget *lock_icon;           /* opens the power popup */
-static GtkWidget *session_box, *session_icon;   /* greeter: desktop and window manager switcher */
+static GtkWidget *session_box, *session_icon, *session_badge;   /* greeter: desktop and window manager switcher */
 static struct session sessions[MAX_SESSIONS];
 static char chosen_session[64];        /* empty: use the user's remembered session */
 static char *last_user;                /* greeter: last user who logged in */
@@ -346,10 +346,24 @@ static void on_any_click(GtkGestureMultiPress *g, int n, double x, double y, gpo
     gdk_event_free(e);
 }
 
+/* Show the logo of a session, with the same names as lightdm-gtk-greeter. */
+static void set_session_badge(const char *id)
+{
+    if (!strncmp(id, WAYLAND_PREFIX, strlen(WAYLAND_PREFIX))) id += strlen(WAYLAND_PREFIX);
+    char *low = g_ascii_strdown(id, -1);
+    char *icon = g_strconcat(low, "_badge-symbolic", NULL);
+    gtk_image_set_from_icon_name(GTK_IMAGE(session_badge),
+        gtk_icon_theme_has_icon(gtk_icon_theme_get_default(), icon) ?
+        icon : "document-properties-symbolic", GTK_ICON_SIZE_MENU);
+    g_free(icon);
+    g_free(low);
+}
+
 static void on_session(GtkToggleButton *b, gpointer id)
 {
     if (!gtk_toggle_button_get_active(b)) return;
     g_strlcpy(chosen_session, id, sizeof chosen_session);
+    set_session_badge(id);
 }
 
 static gboolean on_session_icon(GtkWidget *w, GdkEventButton *e, gpointer d)
@@ -388,9 +402,11 @@ static void add_session_switcher(GtkWidget *panel)
 
     session_icon = gtk_event_box_new();
     gtk_event_box_set_visible_window(GTK_EVENT_BOX(session_icon), FALSE);
-    GtkWidget *img = gtk_image_new_from_icon_name("video-display-symbolic", GTK_ICON_SIZE_MENU);
-    g_object_set(img, "margin", 6, NULL);
-    gtk_container_add(GTK_CONTAINER(session_icon), img);
+    gtk_icon_theme_append_search_path(gtk_icon_theme_get_default(), XFDM_ICONS);
+    session_badge = gtk_image_new();
+    set_session_badge(current.id);
+    g_object_set(session_badge, "margin", 6, NULL);
+    gtk_container_add(GTK_CONTAINER(session_icon), session_badge);
     gtk_widget_set_tooltip_text(session_icon, "Session");
     gtk_box_pack_end(GTK_BOX(panel), session_icon, FALSE, TRUE, 0);
     g_signal_connect(session_icon, "button-press-event", G_CALLBACK(on_session_icon), NULL);

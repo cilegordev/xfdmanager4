@@ -20,6 +20,5 @@ data/pam/
 data/xfdmanager4-lock
 data/xfdmanager4-sync-theme
 data/xfdmanager4.service
-/xfdmanager4
-/xfdmanager4-ui
+/xfdmanager4*
 *.tar.gz
