@@ -27,29 +27,18 @@ xfdmanager4_settings_LDADD = $(LIBXFCE4UI_LIBS) $(XFCONF_LIBS)
 badgedir = $(pkgdatadir)/icons/hicolor/scalable/places
 dist_badge_DATA = \
 	data/badges/budgie-desktop_badge-symbolic.svg \
-	data/badges/cinnamon2d_badge-symbolic.svg \
 	data/badges/cinnamon_badge-symbolic.svg \
 	data/badges/gnome-classic_badge-symbolic.svg \
-	data/badges/gnome-fallback-compiz_badge-symbolic.svg \
-	data/badges/gnome-fallback_badge-symbolic.svg \
-	data/badges/gnome-flashback-compiz_badge-symbolic.svg \
-	data/badges/gnome-flashback_badge-symbolic.svg \
-	data/badges/gnome-shell_badge-symbolic.svg \
 	data/badges/gnome_badge-symbolic.svg \
-	data/badges/kde-plasma_badge-symbolic.svg \
-	data/badges/kde_badge-symbolic.svg \
-	data/badges/lubuntu_badge-symbolic.svg \
+	data/badges/hyprland_badge-symbolic.svg \
 	data/badges/lxde_badge-symbolic.svg \
 	data/badges/lxqt_badge-symbolic.svg \
 	data/badges/mate_badge-symbolic.svg \
-	data/badges/pantheon_badge-symbolic.svg \
-	data/badges/ubuntu-2d_badge-symbolic.svg \
-	data/badges/ubuntu_badge-symbolic.svg \
-	data/badges/ubuntustudio_badge-symbolic.svg \
-	data/badges/wmaker-common_badge-symbolic.svg \
-	data/badges/xfce_badge-symbolic.svg \
-	data/badges/xterm_badge-symbolic.svg \
-	data/badges/xubuntu_badge-symbolic.svg
+	data/badges/plasma_badge-symbolic.svg \
+	data/badges/xfce_badge-symbolic.svg
+
+# Xorg input settings, used by the login screen and all X11 sessions.
+dist_xorgconf_DATA = data/30-touchpad.conf
 
 desktopdir = $(datadir)/applications
 desktop_DATA = data/xfdmanager4-settings.desktop

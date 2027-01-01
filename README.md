@@ -9,6 +9,7 @@ A small display manager for X11 and Wayland sessions on Linux, written in C with
 - Session menu for the desktops in `/usr/share/xsessions` and `/usr/share/wayland-sessions`, remembered per user
 - Reboot and Shutdown menu
 - Black background
+- Tap to click on touchpads (`30-touchpad.conf`)
 - The screen stays on at the login and lock screens by default
 - Xorg startup messages on the console during login and logout
 
@@ -18,7 +19,7 @@ A small display manager for X11 and Wayland sessions on Linux, written in C with
 - Xfce 4.18 or newer: libxfce4util, libxfce4ui, xfconf and xfce4-dev-tools
 - GLib (including `glib-compile-resources`) and GTK 3
 - PAM, libX11, libXext and libXau
-- Xorg server and systemd at run time
+- Xorg server, the Xorg libinput driver and systemd at run time
 - Optional: `xss-lock` to lock the screen on idle and before suspend
 
 ## Install dependencies
@@ -27,14 +28,14 @@ Debian base:
 
 ```bash
 sudo apt install git gcc make autoconf automake pkg-config xfce4-dev-tools libxfce4util-dev libxfce4ui-2-dev libxfconf-0-dev libglib2.0-dev-bin libgtk-3-dev \
-  libpam0g-dev libx11-dev libxext-dev libxau-dev xserver-xorg
+  libpam0g-dev libx11-dev libxext-dev libxau-dev xserver-xorg xserver-xorg-input-libinput
 ```
 
 Fedora base:
 
 ```bash
 sudo dnf install git gcc make autoconf automake pkgconf xfce4-dev-tools libxfce4util-devel libxfce4ui-devel xfconf-devel glib2-devel gtk3-devel \
-  pam-devel libX11-devel libXext-devel libXau-devel xorg-x11-server-Xorg
+  pam-devel libX11-devel libXext-devel libXau-devel xorg-x11-server-Xorg xorg-x11-drv-libinput
 ```
 
 Arch base:
@@ -42,7 +43,7 @@ Arch base:
 The build has not been tested on this distribution.
 
 ```bash
-sudo pacman -S --needed git base-devel xfce4-dev-tools libxfce4util libxfce4ui xfconf glib2 gtk3 pam libx11 libxext libxau xorg-server
+sudo pacman -S --needed git base-devel xfce4-dev-tools libxfce4util libxfce4ui xfconf glib2 gtk3 pam libx11 libxext libxau xorg-server xf86-input-libinput
 ```
 
 ## Build and install
@@ -84,6 +85,8 @@ The system user, `/var/lib/xfdmanager4*` and a modified `greeter.ini` stay on di
 ## Configuration
 
 The lock screen follows your session theme. The login screen reads `/usr/share/xfdmanager4/greeter.ini`. Set `screen-off-seconds` in that file to let the screen turn off at the login screen. For the lock screen, use the settings dialog.
+
+`make install` puts `30-touchpad.conf` in `/usr/share/X11/xorg.conf.d` (change it with `--with-xorgconfdir`). It applies to the login screen and all X11 sessions. To override it, put a file with your settings in `/etc/X11/xorg.conf.d`.
 
 Edit the file, or run this inside your desktop session to copy your current look:
 

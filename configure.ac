@@ -34,6 +34,10 @@ AC_SUBST([PAM_STYLE], [$with_pam_style])
 AC_ARG_WITH([pamdir], [AS_HELP_STRING([--with-pamdir=DIR], [default: /etc/pam.d])],
   [], [with_pamdir=/etc/pam.d])
 AC_SUBST([pamdir], [$with_pamdir])
+AC_ARG_WITH([xorgconfdir],
+  [AS_HELP_STRING([--with-xorgconfdir=DIR], [default: /usr/share/X11/xorg.conf.d])],
+  [], [with_xorgconfdir=/usr/share/X11/xorg.conf.d])
+AC_SUBST([xorgconfdir], [$with_xorgconfdir])
 AC_ARG_WITH([systemdsystemunitdir],
   [AS_HELP_STRING([--with-systemdsystemunitdir=DIR], [default: PREFIX/lib/systemd/system])],
   [], [with_systemdsystemunitdir='${prefix}/lib/systemd/system'])
